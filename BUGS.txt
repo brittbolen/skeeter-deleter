@@ -1,0 +1,50 @@
+BUGS
+
+I think this is a 429 rate limit error but it doesn't include a ratelimit-reset response header, so the
+code fails when it tries to compute how long to sleep
+
+Traceback (most recent call last):
+  File "/root/skeeter-deleter/skeeter_deleter.py", line 102, in delete_like
+    self.client.delete_like(self.viewer.like)
+  File "/root/skeeter-deleter/lib/python3.12/site-packages/atproto_client/client/client.py", line 519, in unlike
+    return self.app.bsky.feed.like.delete(uri.hostname, uri.rkey)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/root/skeeter-deleter/lib/python3.12/site-packages/atproto_client/namespaces/sync_ns.py", line 677, in delete
+    response = self._client.invoke_procedure(
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/root/skeeter-deleter/lib/python3.12/site-packages/atproto_client/client/base.py", line 115, in invoke_procedure
+    return self._invoke(InvokeType.PROCEDURE, url=self._build_url(nsid), params=params, data=data, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/root/skeeter-deleter/lib/python3.12/site-packages/atproto_client/client/client.py", line 41, in _invoke
+    return super()._invoke(invoke_type, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/root/skeeter-deleter/lib/python3.12/site-packages/atproto_client/client/base.py", line 122, in _invoke
+    return self.request.post(**kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/root/skeeter-deleter/lib/python3.12/site-packages/atproto_client/request.py", line 170, in post
+    return _parse_response(self._send_request('POST', *args, **kwargs))
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/root/skeeter-deleter/lib/python3.12/site-packages/atproto_client/request.py", line 160, in _send_request
+    _handle_request_errors(e)
+  File "/root/skeeter-deleter/lib/python3.12/site-packages/atproto_client/request.py", line 59, in _handle_request_errors
+    raise exception
+  File "/root/skeeter-deleter/lib/python3.12/site-packages/atproto_client/request.py", line 158, in _send_request
+    return _handle_response(response)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/root/skeeter-deleter/lib/python3.12/site-packages/atproto_client/request.py", line 88, in _handle_response
+    raise exceptions.RequestException(error_response)
+atproto_client.exceptions.RequestException: Response(success=False, status_code=429, content=b'<html><body><h1>429 Too Many Requests</h1>\nYou have sent too many requests in a given amount of time.\n</body></html>\n', headers={'content-length': '117', 'cache-control': 'no-cache', 'content-type': 'text/html'})
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/root/skeeter-deleter/skeeter_deleter.py", line 554, in <module>
+    sd.unlike()
+  File "/root/skeeter-deleter/skeeter_deleter.py", line 490, in unlike
+    sd.batch_unlike_posts()
+  File "/root/skeeter-deleter/skeeter_deleter.py", line 395, in batch_unlike_posts
+    post.delete_like()
+  File "/root/skeeter-deleter/skeeter_deleter.py", line 120, in delete_like
+    sleep_until = int(e.response.headers.get('ratelimit-reset'))
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: int() argument must be a string, a bytes-like object or a real number, not 'NoneType'
